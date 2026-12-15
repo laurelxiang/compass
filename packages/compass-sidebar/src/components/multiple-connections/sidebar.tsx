@@ -20,6 +20,7 @@ import ConnectionInfoModal from '../connection-info-modal';
 import { useMaybeProtectConnectionString } from '@mongodb-js/compass-maybe-protect-connection-string';
 import type { WorkspaceTab } from '@mongodb-js/workspace-info';
 import ConnectionsNavigation from './connections-navigation';
+import { ReshardingProgressPanel } from '../resharding-progress-panel';
 import CSFLEConnectionModal, {
   type CSFLEConnectionModalProps,
 } from '../csfle-connection-modal';
@@ -176,6 +177,7 @@ export function MultipleConnectionSidebar({
           <Navigation currentLocation={activeWorkspace?.type ?? null} />
           <HorizontalRule />
         </>
+        <ReshardingProgressPanel />
         <ConnectionsNavigation
           connectionsWithStatus={connectionsWithStatus}
           activeWorkspace={activeWorkspace}

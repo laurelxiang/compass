@@ -59,3 +59,14 @@ export const CompassSidebarPlugin = registerCompassPlugin(
 
 export const AtlasClusterConnectionsOnlyProvider =
   AtlasClusterConnectionsOnly.Provider;
+
+export {
+  useReshardingOperations,
+  groupReshardingOperations,
+  isReshardingNotAuthorizedError,
+  RESHARDING_POLLING_INTERVAL_MS,
+  type ReshardingOperationGroup,
+  type ReshardingOperationsError,
+  type ReshardingOperationsState,
+} from './components/use-resharding-operations';
+export { ReshardingOperationCard } from './components/resharding-progress-panel';

@@ -682,3 +682,4 @@ const CompassWeb = (props: CompassWebProps) => {
 };
 
 export { CompassWeb };
+export { ReshardingInsightsPanel } from './resharding-insights-panel';
