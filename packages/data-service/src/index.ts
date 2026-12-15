@@ -32,4 +32,9 @@ export type {
   SearchIndex,
   SearchIndexStatus,
 } from './search-index-detail-helper';
+export type { ReshardingOperation } from './resharding-progress-helper';
+export {
+  adaptReshardingOperation,
+  buildReshardingOperationsPipeline,
+} from './resharding-progress-helper';
 export type { InstanceDetails } from './instance-detail-helper';

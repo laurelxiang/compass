@@ -121,6 +121,29 @@ export class AtlasCloudConnectionStorage
 
     return connectionInfoList
       .map((connectionInfo: ConnectionInfo): ConnectionInfo | null => {
+        // PoC only (CLOUDP-450870): local Fern-provisioned sharded clusters
+        // listen for mongos on 27016 (INDSDefaults.MONGOS_PUBLIC_PORT) with
+        // mongod on 27017, and the local connectionInfo endpoint emits a
+        // port-less mongodb:// string, so the browser lands on a shard's
+        // mongod and $currentOp never fans out. In prod the port-less public
+        // hostname is the Atlas LB fronting mongos, so scope the rewrite to
+        // local mmscloudteam.com hosts.
+        const cs = connectionInfo.connectionOptions?.connectionString;
+        if (
+          cs &&
+          cs.includes('.mmscloudteam.com') &&
+          connectionInfo.atlasMetadata?.clusterType === 'SHARDED'
+        ) {
+          connectionInfo.connectionOptions.connectionString = cs.replace(
+            /^(mongodb:\/\/)([^/?]+)/,
+            (_m, scheme: string, hosts: string) =>
+              scheme +
+              hosts
+                .split(',')
+                .map((h: string) => (h.includes(':') ? h : `${h}:27016`))
+                .join(',')
+          );
+        }
         if (
           !connectionInfo.atlasMetadata ||
           !VISIBLE_CLUSTER_STATES.includes(

@@ -106,6 +106,14 @@ import type {
   IndexStats,
 } from './index-detail-helper';
 import { createIndexDefinition } from './index-detail-helper';
+import type {
+  ReshardingOperation,
+  ReshardingOperationResult,
+} from './resharding-progress-helper';
+import {
+  adaptReshardingOperation,
+  buildReshardingOperationsPipeline,
+} from './resharding-progress-helper';
 import type { SearchIndex } from './search-index-detail-helper';
 import type {
   BoundLogger,
@@ -752,6 +760,16 @@ export interface DataService {
     options?: Omit<FindOptions, 'projection'>,
     executionOptions?: ExecutionOptions
   ): Promise<Record<string, unknown> | null>;
+
+  /**
+   * Returns the currently running resharding operations, as reported by the
+   * $currentOp aggregation stage. Returns an empty list when the current
+   * topology is not sharded. On insufficient permissions for $currentOp,
+   * retries once with allUsers: false; if that attempt also fails, the error
+   * propagates so callers can distinguish "no permission" from "no
+   * operations".
+   */
+  reshardingOperations(): Promise<ReshardingOperation[]>;
 
   /*** Insert ***/
 
@@ -2366,6 +2384,34 @@ class DataServiceImpl extends WithLogContext implements DataService {
       // Return null on error.
       // This is oftentimes a lack of permissions to run a find on config.collections.
       return null;
+    }
+  }
+
+  @op(mongoLogId(1_001_000_442))
+  async reshardingOperations(): Promise<ReshardingOperation[]> {
+    if (this.getCurrentTopologyType() !== 'Sharded') {
+      return [];
+    }
+
+    const options = { maxTimeMS: 5000 };
+
+    const db = this._database('admin', 'META');
+
+    try {
+      const ops = (await db
+        .aggregate(buildReshardingOperationsPipeline(true), options)
+        .toArray()) as ReshardingOperationResult[];
+      return ops.map(adaptReshardingOperation);
+    } catch (err) {
+      if (!isNotAuthorized(err)) {
+        throw err;
+      }
+      // Try limiting the permissions needed; a not-authorized error here
+      // propagates so callers can distinguish it from "no operations".
+      const ops = (await db
+        .aggregate(buildReshardingOperationsPipeline(false), options)
+        .toArray()) as ReshardingOperationResult[];
+      return ops.map(adaptReshardingOperation);
     }
   }
 
